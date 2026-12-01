@@ -1,0 +1,57 @@
+OCI A1 instance workflow
+========================
+
+What it does
+------------
+The scheduled GitHub Actions workflow tries to create one Oracle Cloud instance named free-arm-2-12. The default shape is VM.Standard.A1.Flex with 2 OCPU and 12 GB RAM. It uses the Canonical Ubuntu 26.04 Minimal aarch64 image and sends the instance details to Discord after the instance reaches RUNNING.
+
+The times below are approximate. GitHub may start scheduled jobs a few minutes late, OCI API calls take variable time, and instance startup has a 10-minute limit.
+
+Schedule and total time
+-----------------------
+- GitHub starts the workflow every 15 minutes. The schedule is approximate, not an exact start time.
+- Each run tries for up to 25 minutes by default (RUN_MINUTES). The workflow job has a 35-minute hard timeout.
+- The schedule fires every 15 minutes, but GitHub may delay a start. The concurrency setting prevents overlapping runs. GitHub allows one active run and one pending run in this group; a newer scheduled run can replace an older pending run, so a start is not guaranteed exactly 15 minutes after the previous run.
+- There is no fixed total time to get an instance. It may succeed on the first try, take multiple runs, or keep retrying until capacity becomes available or the workflow is disabled.
+
+A typical run, minute by minute
+-------------------------------
+Minute 0: GitHub starts the job. It checks out the repository, sets up Python 3.12, installs the OCI Python SDK, and starts oracle_auto.py. Setup time varies and is part of the 35-minute job limit.
+
+About minute 1: The script reads its settings from GitHub secrets and variables, then checks OCI for an existing instance with the configured name. If one exists, the script checks its state instead of creating another one.
+
+Existing instance path:
+- If the existing instance is already RUNNING, the script looks up its public IP, sends a Discord message, and marks the workflow complete.
+- If it is starting or changing state, the script checks OCI every 30 seconds for up to 10 minutes.
+- If it becomes RUNNING during that wait, the script sends the details to Discord and marks the workflow complete.
+- If it has not reached RUNNING after 10 minutes, this run ends without marking the workflow complete. A later scheduled run checks the same instance again.
+- If the instance is TERMINATED or TERMINATING, the script continues into a new launch attempt.
+
+New launch path:
+About minutes 1-2: If there is no usable existing instance, the script selects an availability domain, a public subnet with an internet gateway, and the newest matching Ubuntu 26.04 Minimal aarch64 image. OCI lookups can take more or less time. If a required item cannot be found, the run stops with an error in the Actions log.
+
+Then the retry loop begins:
+- It requests one VM.Standard.A1.Flex instance configured for 2 OCPU and 12 GB RAM.
+- If OCI reports that capacity is unavailable, it logs a redacted status, waits 3 seconds, then proceeds to the next loop iteration. The retry loop also waits the configured interval, 120 seconds by default, between attempts. In normal capacity failures, requests are therefore roughly two minutes apart.
+- If OCI returns HTTP 429 (rate limited), the script waits three times the retry interval, 360 seconds by default, before trying again.
+- If OCI reports a service limit, such as the free A1 quota already being in use, it sends a Discord alert, marks the workflow complete, and stops retrying. Check your OCI quota and existing instances before enabling it again.
+- Other OCI errors stop the current run and are reported in the log with identifying values redacted.
+
+After OCI accepts a launch:
+The script checks the instance state every 30 seconds, for up to 10 minutes. If it reaches RUNNING, the script looks up its public IP and posts the instance name, shape, region, state, IP, OCID, and SSH command to the configured Discord channel. The message mentions the configured Discord user ID. Then the workflow marks itself complete, and a later workflow step disables oci-auto.yml.
+
+If startup takes longer than 10 minutes, the script does not report success or disable the workflow. It leaves the instance running, and a later scheduled run finds it by name and checks again. If OCI terminates the instance during startup, the script logs that state and returns to the retry loop.
+
+Retry duration and number of attempts
+-------------------------------------
+With the default RUN_MINUTES=25 and RETRY_INTERVAL_SECONDS=120, the retry loop normally makes about 12 launch attempts during a full run, depending on API and setup time. Each capacity failure adds a 3-second pause before the next configured interval. Rate limiting reduces the number of attempts because its wait is 360 seconds by default. The 25-minute retry window starts after the initial OCI lookups; the full Actions job also includes checkout, Python setup, and package installation, and is capped at 35 minutes.
+
+When the workflow stops
+-----------------------
+The workflow disables itself after an existing or newly created instance is confirmed RUNNING and the script sets its completion output. It also disables itself if OCI reports a service limit. A Discord delivery failure is logged, but currently does not prevent the completion output, so a failed notification can still be followed by workflow disablement. If that happens, check the Actions log and Discord; the workflow may need to be enabled again.
+
+If no instance is obtained before one run's retry window ends, that run exits without marking completion. The scheduled workflow remains enabled and will try again on a later schedule. GitHub scheduled runs can be delayed, and GitHub may disable schedules for inactive repositories.
+
+Where details go
+----------------
+The Actions log is designed to omit OCIDs, IP addresses, webhook URLs, and private keys. The Discord channel receives the instance IP and OCID so you can connect to the VM. Anyone who can read that channel can see those details. Keep the Discord channel private, and keep the webhook URL in the GitHub Actions secret named DISCORD_WEBHOOK.
