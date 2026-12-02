@@ -6,8 +6,8 @@ name: OCI Auto
 
 on:
   schedule:
-    # Offset from common high-load times; leave room for the default 25-minute retry window.
-    - cron: "*/25 * * * *"
+    # Offset from common high-load times; leave room for the default 15-minute retry window.
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:
