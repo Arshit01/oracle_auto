@@ -220,11 +220,11 @@ def pick_image(compute):
         sort_by="TIMECREATED",
         sort_order="DESC",
     ).data
-    chosen = next((i for i in images if "minimal" in i.display_name.lower()
-                   and "aarch64" in i.display_name.lower()), None)
+    # The API's display name may omit the architecture even when the image supports A1.
+    chosen = next((i for i in images if "minimal" in i.display_name.lower()), None)
     if chosen is None:
-        fail(f"No Minimal aarch64 image found for {OS_NAME} {OS_VERSION} on {SHAPE}. "
-             "Set OCI_IMAGE_OCID to select an image explicitly.")
+        fail(f"No Ubuntu {OS_VERSION} Minimal image found for {SHAPE} in {OCI_CONFIG['region']}. "
+             "Confirm the workflow region matches the Console, or set OCI_IMAGE_OCID.")
     log(f"Using image: {chosen.display_name}")  # public Oracle image name, not secret
     return chosen.id
 

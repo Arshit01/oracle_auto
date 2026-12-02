@@ -17,7 +17,7 @@ with the details. After success the workflow **disables itself**.
 ## How it works
 
 1. Checks for an instance with the same name and waits for it to become `RUNNING` before notifying.
-2. Auto-detects the availability domain, a public subnet and the Ubuntu 26.04 Minimal aarch64 image.
+2. Auto-detects the availability domain, public subnet, and latest Ubuntu 26.04 Minimal image compatible with the A1 shape.
 3. Tries to launch `2 OCPU/12 GB`.
 4. On "out of capacity" it waits 120 s and retries; on `429 TooManyRequests` it backs off 3x longer.
 5. On success it waits until the instance is `RUNNING`, sends the public IP and OCID to your
