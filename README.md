@@ -4,7 +4,7 @@ Oracle Cloud's **Always Free ARM instance** (`VM.Standard.A1.Flex`, up to 2 OCPU
 is often unavailable in popular regions such as Mumbai, Hyderabad, Frankfurt or Ashburn,
 failing with **"Out of host capacity"**.
 
-This project runs on **GitHub Actions** every 15 minutes, retries the launch about every two
+This project runs on **GitHub Actions** every 30 minutes, retries the launch about every two
 minutes, and as soon as Oracle has capacity it creates the instance and **notifies you on Discord**
 with the details. After success the workflow **disables itself**.
 
@@ -152,7 +152,7 @@ ssh -i oci_ssh ubuntu@<PUBLIC_IP>
 ### Private repositories
 
 Private repositories get 2,000 free Actions minutes per month. Set the variable `RUN_MINUTES=1`
-and change the cron in `.github/workflows/oci-auto.yml` to `*/30 * * * *`, otherwise the
+and keep the cron in `.github/workflows/oci-auto.yml` at `*/30 * * * *`, otherwise the
 minutes run out quickly.
 
 ## Running locally or on a Linux server
