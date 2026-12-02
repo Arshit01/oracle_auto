@@ -7,7 +7,7 @@ name: OCI Auto
 on:
   schedule:
     # Offset from common high-load times; leave room for the default 15-minute retry window.
-    - cron: "*/15 * * * *"
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  auto:
+  ociauto:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -35,7 +35,7 @@ jobs:
       - run: pip install -r requirements.txt
 
       - name: Try to launch instance
-        id: auto
+        id: ociauto
         env:
           # --- secrets (account specific, never visible in logs) ---
           OCI_USER_OCID: ${{ secrets.OCI_USER_OCID }}
@@ -59,7 +59,7 @@ jobs:
         run: python oracle_auto.py
 
       - name: Disable this workflow (instance obtained)
-        if: steps.auto.outputs.done == 'true'
+        if: steps.ociauto.outputs.done == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow disable oci-auto.yml --repo "${{ github.repository }}"
