@@ -3,7 +3,7 @@ OCI A1 instance workflow
 
 What it does
 ------------
-The scheduled GitHub Actions workflow tries to create one Oracle Cloud instance named free-arm-2-12. The default shape is VM.Standard.A1.Flex with 2 OCPU and 12 GB RAM. It asks OCI for the Ubuntu 26.04 Minimal image compatible with the A1 shape. It sends the instance details to Discord after the instance reaches RUNNING.
+The scheduled GitHub Actions workflow tries to create one Oracle Cloud instance named free-arm-2-12. The default shape is VM.Standard.A1.Flex with 2 OCPU and 12 GB RAM. It uses the Ubuntu 26.04 Minimal aarch64 image build 2026.11.05-0 in ap-mumbai-1 by default. It sends the instance details to Discord after the instance reaches RUNNING.
 
 The times below are approximate. GitHub may start scheduled jobs a few minutes late, OCI API calls take variable time, and instance startup has a 10-minute limit.
 
@@ -28,7 +28,7 @@ Existing instance path:
 - If the instance is TERMINATED or TERMINATING, the script continues into a new launch attempt.
 
 New launch path:
-About minutes 1-2: If there is no usable existing instance, the script selects an availability domain, a public subnet with an internet gateway, and the newest Ubuntu 26.04 Minimal image compatible with the A1 shape. OCI lookups can take more or less time. If a required item cannot be found, the run stops with an error in the Actions log.
+About minutes 1-2: If there is no usable existing instance, the script selects an availability domain, a public subnet with an internet gateway, and the configured Ubuntu 26.04 Minimal aarch64 image. By default this is build 2026.11.05-0 in ap-mumbai-1. OCI lookups can take more or less time. If a required item cannot be found, the run stops with an error in the Actions log.
 
 Then the retry loop begins:
 - It requests one VM.Standard.A1.Flex instance configured for 2 OCPU and 12 GB RAM.

@@ -17,7 +17,7 @@ with the details. After success the workflow **disables itself**.
 ## How it works
 
 1. Checks for an instance with the same name and waits for it to become `RUNNING` before notifying.
-2. Auto-detects the availability domain, public subnet, and latest Ubuntu 26.04 Minimal image compatible with the A1 shape.
+2. Auto-detects the availability domain and public subnet. It uses the Ubuntu 26.04 Minimal aarch64 image build `2026.11.05-0` in `ap-mumbai-1` by default.
 3. Tries to launch `2 OCPU/12 GB`.
 4. On "out of capacity" it waits 120 s and retries; on `429 TooManyRequests` it backs off 3x longer.
 5. On success it waits until the instance is `RUNNING`, sends the public IP and OCID to your
@@ -77,7 +77,18 @@ Repository → **Settings → Secrets and variables → Actions → New reposito
 | `DISCORD_WEBHOOK`                                              | Discord channel webhook URL                                           | For Discord notifications |
 | `OCI_KEY_PASSPHRASE`                                           | only if your API key has a passphrase                                 | No        |
 | `OCI_COMPARTMENT_OCID`                                         | defaults to the root compartment (tenancy)                            | No        |
-| `OCI_SUBNET_OCID`, `OCI_IMAGE_OCID`, `OCI_AVAILABILITY_DOMAIN` | empty = auto-detect                                                   | No        |
+| `OCI_SUBNET_OCID`, `OCI_AVAILABILITY_DOMAIN` | empty = auto-detect                                                   | No        |
+| `OCI_IMAGE_OCID`                                               | latest Ubuntu 26.04 Minimal aarch64 in `ap-mumbai-1`                   | No        |
+
+To find an image OCID for a specific region and shape, run this in OCI Cloud Shell. Set `COMPARTMENT_OCID` to your compartment OCID, or your tenancy OCID if using the root compartment:
+
+```bash
+COMPARTMENT_OCID="<your-compartment-or-tenancy-ocid>"
+REGION="ap-mumbai-1"
+oci compute image list --compartment-id "$COMPARTMENT_OCID" --region "$REGION" --shape 'VM.Standard.A1.Flex' --all --output json | jq -r '.data[] | [.id, ."display-name", ."operating-system", ."operating-system-version", ."lifecycle-state"] | @tsv'
+```
+
+Choose an `AVAILABLE` row for the required OS version and image type, then set its first value (`id`) as the GitHub Actions `OCI_IMAGE_OCID` secret. The script uses that ID directly.
 
 Optional **Variables** (same page, _Variables_ tab). These are not secret and are visible in logs:
 

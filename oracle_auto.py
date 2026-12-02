@@ -99,7 +99,10 @@ if "PRIVATE KEY" in SSH_PUBLIC_KEY or not SSH_PUBLIC_KEY.startswith(("ssh-", "ec
          "It looks like a private key was pasted - never use the private key here.")
 
 SUBNET_OCID = env("OCI_SUBNET_OCID")                  # auto-detected if empty
-IMAGE_OCID = env("OCI_IMAGE_OCID")                    # auto-detected if empty
+IMAGE_OCID = env(
+    "OCI_IMAGE_OCID",
+    "ocid1.image.oc1.ap-mumbai-1.aaaaaaaaxeffcwniqjfiibmx6fnpovtereie3uuyqzw7twgynewxwffjcavq",
+)  # Canonical Ubuntu 26.04 Minimal aarch64, build 2026.11.05-0
 AVAILABILITY_DOMAIN = env("OCI_AVAILABILITY_DOMAIN")  # auto-detected if empty
 
 SHAPE = env("SHAPE", "VM.Standard.A1.Flex")
@@ -215,16 +218,19 @@ def pick_image(compute):
     images = compute.list_images(
         compartment_id=COMPARTMENT,
         operating_system=OS_NAME,
-        operating_system_version=OS_VERSION,
         shape=SHAPE,
         sort_by="TIMECREATED",
         sort_order="DESC",
     ).data
-    # The API's display name may omit the architecture even when the image supports A1.
-    chosen = next((i for i in images if "minimal" in i.display_name.lower()), None)
+    # OCI's version value includes the flavor and architecture, e.g. "26.04 Minimal aarch64".
+    chosen = next((i for i in images
+                   if i.operating_system_version.split()[0] == OS_VERSION
+                   and "minimal" in i.operating_system_version.lower()
+                   and "aarch64" in i.operating_system_version.lower()
+                   and i.lifecycle_state == "AVAILABLE"), None)
     if chosen is None:
-        fail(f"No Ubuntu {OS_VERSION} Minimal image found for {SHAPE} in {OCI_CONFIG['region']}. "
-             "Confirm the workflow region matches the Console, or set OCI_IMAGE_OCID.")
+        fail(f"No Ubuntu {OS_VERSION} Minimal aarch64 image found for {SHAPE} "
+             f"in {OCI_CONFIG['region']}. Confirm the workflow region or set OCI_IMAGE_OCID.")
     log(f"Using image: {chosen.display_name}")  # public Oracle image name, not secret
     return chosen.id
 
