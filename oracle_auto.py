@@ -114,7 +114,7 @@ DISPLAY_NAME = env("DISPLAY_NAME", "free-arm-2-12")
 OS_NAME = env("OS_NAME", "Canonical Ubuntu")
 OS_VERSION = env("OS_VERSION", "26.04")
 
-RETRY_INTERVAL = int(env("RETRY_INTERVAL_SECONDS", "120"))
+RETRY_INTERVAL = int(env("RETRY_INTERVAL_SECONDS", "90"))
 RUN_MINUTES = float(env("RUN_MINUTES", "25"))  # how long one run keeps trying
 
 DISCORD_WEBHOOK = env("DISCORD_WEBHOOK")
