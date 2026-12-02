@@ -6,8 +6,8 @@ name: OCI Auto
 
 on:
   schedule:
-    # Leave room for the default 25-minute retry window; GitHub cron is best-effort.
-    - cron: "*/30 * * * *"
+    # Offset from common high-load times; leave room for the default 25-minute retry window.
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 
 permissions:
