@@ -5,8 +5,8 @@ name: OCI Auto
 #  - the script redacts OCIDs / IPs / emails from everything it prints
 
 on:
+  workflow_dispatch:
   schedule:
-    # Offset from common high-load times; leave room for the default 15-minute retry window.
     - cron: '*/15 * * * *'
 
 permissions:
